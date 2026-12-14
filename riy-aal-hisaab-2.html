@@ -323,7 +323,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       <button class="cancel-edit" type="button" id="cCancel">সম্পাদনা বাতিল</button>
     </form>
     <div class="list-title" id="cListTitle">এই মাসের কাস্টমার</div>
-    <div class="total-row" id="cSummary" style="flex-wrap:wrap;gap:6px"></div>
+    <div class="mini-grid" id="cSummary" style="margin:4px 0 12px"></div>
     <div id="cList" data-list></div>
     <div class="total-row"><span>কাস্টমার থেকে লাভ</span><span id="cTotal">৳ 0</span></div>
   </section>
@@ -779,7 +779,12 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
         entryButtons("customers",x.id)+'</div>';
     });
     $("cList").innerHTML = cHtml || '<div class="empty">এই মাসে এখনো কোনো কাস্টমারের হিসাব নেই। উপরে লিখে যোগ করো।</div>';
-    $("cSummary").innerHTML='<span>মোট কাস্টমার: <b>'+m.customers.length+' জন</b></span><span>মোট রিয়াল পাঠাইছি: <b>'+fmt(cRiyalTotal)+' রিয়াল</b></span><span>মোট রিয়াল নিছি: <b>'+fmt(cReceivedTotal)+' রিয়াল</b></span><span>মোট বাকি: <b>'+fmt(cBakiTotal)+' রিয়াল</b></span><span>মোট টাকা পাঠাইছি: <b>'+fmtTaka(Math.round(cTakaTotal))+'</b></span>';
+    $("cSummary").innerHTML=
+      '<div class="mini"><div class="lbl">মোট কাস্টমার</div><div class="val">'+m.customers.length+' জন</div></div>'+
+      '<div class="mini"><div class="lbl">মোট রিয়াল পাঠাইছি</div><div class="val">'+fmt(cRiyalTotal)+'</div><div class="sub">রিয়াল</div></div>'+
+      '<div class="mini"><div class="lbl">মোট রিয়াল নিছি</div><div class="val good">'+fmt(cReceivedTotal)+'</div><div class="sub">রিয়াল</div></div>'+
+      '<div class="mini"><div class="lbl">মোট বাকি</div><div class="val '+(cBakiTotal>0?"bad":"good")+'">'+fmt(cBakiTotal)+'</div><div class="sub">রিয়াল</div></div>'+
+      '<div class="mini"><div class="lbl">মোট টাকা পাঠাইছি</div><div class="val">'+fmtTaka(Math.round(cTakaTotal))+'</div></div>';
     $("cTotal").textContent=fmtTaka(Math.round(cProfit));
     $("cTotal").style.color = cProfit<0 ? "var(--bad)" : "var(--good)";
 
