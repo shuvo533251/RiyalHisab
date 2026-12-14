@@ -311,7 +311,8 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       <div class="grid">
         <label class="f">তারিখ<input type="date" id="cDate" /></label>
         <label class="f">কাস্টমারের নাম<input type="text" id="cName" placeholder="নাম লিখুন" autocomplete="off" /></label>
-        <label class="f">কত রিয়াল দিল<input type="text" inputmode="decimal" id="cRiyal" placeholder="রিয়াল লিখুন" autocomplete="off" /></label>
+        <label class="f">কত রিয়াল পাঠাইতে বলছে<input type="text" inputmode="decimal" id="cRiyal" placeholder="রিয়াল লিখুন" autocomplete="off" /></label>
+        <label class="f">আমাকে কত রিয়াল দিছে<input type="text" inputmode="decimal" id="cReceived" placeholder="না লিখলে পুরোটাই দিছে" autocomplete="off" /></label>
         <label class="f">রেট (৳)<input type="text" inputmode="decimal" id="cRate" placeholder="রেট লিখুন" autocomplete="off" /></label>
         <label class="f">কত টাকা পাঠাবো (৳)<input type="text" inputmode="decimal" id="cTaka" placeholder="অটো হবে" autocomplete="off" /></label>
         <label class="f">আসলে কত টাকা গেলো (৳)<input type="text" inputmode="decimal" id="cActual" placeholder="যত গেলো" autocomplete="off" /></label>
@@ -585,7 +586,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   var cEditId=null;
   function customerPreview(){
     var r=parseNum($("cRiyal").value), rate=parseNum($("cRate").value),
-        t=parseNum($("cTaka").value), a=parseNum($("cActual").value);
+        t=parseNum($("cTaka").value), a=parseNum($("cActual").value), rec=parseNum($("cReceived").value);
     var box=$("cPreview");
     if (!(r>0) || !(t>0)){ box.className="preview"; box.innerHTML=""; return; }
     var html = r+" রিয়াল × রেট "+fmtRate(rate)+" = <b>"+fmtTaka(t)+"</b> পাঠাতে হবে।";
@@ -597,19 +598,24 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     } else {
       html += "<br>আসলে কত টাকা গেলো লিখলে লাভ-ক্ষতি এখানে দেখা যাবে।";
     }
+    if (rec>0 && rec<r) html += "<br>আমাকে দিছে "+fmt(rec)+" রিয়াল — <span class='p-bad'>বাকি থাকবে "+fmt(r-rec)+" রিয়াল</span>";
+    else if (rec>=r && r>0) html += "<br><span class='p-good'>বাকি নাই, পুরোটাই দিছে ✅</span>";
     box.innerHTML=html; box.className="preview show";
   }
   wireTwoWay($("cRiyal"),$("cRate"),$("cTaka"),customerPreview);
   $("cActual").addEventListener("input",customerPreview);
+  $("cReceived").addEventListener("input",customerPreview);
 
   $("customerForm").addEventListener("submit",function(e){
     e.preventDefault();
     var r=parseNum($("cRiyal").value), rate=parseNum($("cRate").value),
-        t=parseNum($("cTaka").value), a=parseNum($("cActual").value);
+        t=parseNum($("cTaka").value), a=parseNum($("cActual").value), rec=parseNum($("cReceived").value);
     if (!(r>0) || !(t>0)){ toast("রিয়াল আর টাকার পরিমাণ লিখুন"); return; }
     if (!(rate>0)) rate=t/r;
+    if (!(rec>0)) rec=r;
+    var oldEntry = cEditId ? monthData(monthKey()).customers.filter(function(x){return x.id===cEditId;})[0] : null;
     var entry={ id:cEditId||uid(), date:$("cDate").value||defaultDate(), name:$("cName").value.trim(),
-      riyal:r, rate:rate, taka:t, actual:(a>0?a:t), note:$("cNote").value.trim() };
+      riyal:r, received:rec, payments:(oldEntry&&oldEntry.payments)||[], rate:rate, taka:t, actual:(a>0?a:t), note:$("cNote").value.trim() };
     var m=monthData(monthKey());
     if (cEditId){ m.customers=m.customers.map(function(x){return x.id===cEditId?entry:x;}); }
     else m.customers.unshift(entry);
@@ -619,7 +625,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     cEditId=null; $("cSubmit").textContent="কাস্টমারের হিসাব যোগ করুন"; $("cCancel").className="cancel-edit";
   });
   function resetCustomerForm(){
-    ["cName","cRiyal","cTaka","cActual","cNote"].forEach(function(id){$(id).value="";});
+    ["cName","cRiyal","cReceived","cTaka","cActual","cNote"].forEach(function(id){$(id).value="";});
     $("cRate").value=fmtRate(state.lastRate||32.5);
     $("cDate").value=defaultDate();
     customerPreview();
@@ -752,9 +758,12 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     if (document.activeElement!==$("convRate")) $("convRate").value=fmtRate(conv);
 
     /* customers */
-    var cProfit=0, cHtml="", cRiyalTotal=0, cTakaTotal=0;
+    var cProfit=0, cHtml="", cRiyalTotal=0, cTakaTotal=0, cReceivedTotal=0, cBakiTotal=0;
     m.customers.forEach(function(x){
       cRiyalTotal+=x.riyal||0; cTakaTotal+=x.taka||0;
+      var recTotal=(x.received==null?x.riyal:x.received)+((x.payments||[]).reduce(function(s2,p2){return s2+(p2.amount||0);},0));
+      var bakiLeft=Math.max(0,(x.riyal||0)-recTotal);
+      cReceivedTotal+=Math.min(recTotal,x.riyal||0); cBakiTotal+=bakiLeft;
       var diff=x.taka-x.actual; cProfit+=diff;
       var diffTxt = diff>0 ? '<span style="color:var(--good);font-weight:700">+'+fmtTaka(diff)+' লাভ</span>'
         : diff<0 ? '<span style="color:var(--bad);font-weight:700">'+fmtTaka(diff)+' ক্ষতি</span>'
@@ -763,12 +772,14 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
         '<div class="name">'+esc(x.name||"কাস্টমার")+'</div>'+
         '<div class="meta">'+fmtDate(x.date)+' · '+fmt(x.riyal)+' রিয়াল × রেট '+fmtRate(x.rate)+
         '<br>পাঠাবো '+fmtTaka(x.taka)+' · আসলে গেলো '+fmtTaka(x.actual)+
+        '<br>আমাকে দিছে '+fmt(recTotal)+' রিয়াল · '+(bakiLeft>0?'<span style="color:var(--bad);font-weight:700">বাকি '+fmt(bakiLeft)+' রিয়াল</span>':'<span style="color:var(--good);font-weight:700">বাকি শেষ ✅</span>')+
         (x.note?'<br>'+esc(x.note):'')+'</div></div>'+
         '<div class="amt"><div class="a1">'+fmtTaka(x.taka)+'</div><div class="a2">'+diffTxt+'</div></div>'+
+        (bakiLeft>0?'<button type="button" class="icon-btn" data-act="paylater" data-kind="customers" data-id="'+x.id+'" style="width:auto;padding:0 10px">পরে দিলো</button>':'')+
         entryButtons("customers",x.id)+'</div>';
     });
     $("cList").innerHTML = cHtml || '<div class="empty">এই মাসে এখনো কোনো কাস্টমারের হিসাব নেই। উপরে লিখে যোগ করো।</div>';
-    $("cSummary").innerHTML='<span>মোট কাস্টমার: <b>'+m.customers.length+' জন</b></span><span>মোট রিয়াল নিছি: <b>'+fmt(cRiyalTotal)+' রিয়াল</b></span><span>মোট টাকা পাঠাইছি: <b>'+fmtTaka(Math.round(cTakaTotal))+'</b></span>';
+    $("cSummary").innerHTML='<span>মোট কাস্টমার: <b>'+m.customers.length+' জন</b></span><span>মোট রিয়াল পাঠাইছি: <b>'+fmt(cRiyalTotal)+' রিয়াল</b></span><span>মোট রিয়াল নিছি: <b>'+fmt(cReceivedTotal)+' রিয়াল</b></span><span>মোট বাকি: <b>'+fmt(cBakiTotal)+' রিয়াল</b></span><span>মোট টাকা পাঠাইছি: <b>'+fmtTaka(Math.round(cTakaTotal))+'</b></span>';
     $("cTotal").textContent=fmtTaka(Math.round(cProfit));
     $("cTotal").style.color = cProfit<0 ? "var(--bad)" : "var(--good)";
 
@@ -863,11 +874,24 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       save(); render(); toast("মুছে ফেলা হয়েছে");
       return;
     }
+    if (act==="paylater"){
+      var recNow=(item.received==null?item.riyal:item.received)+((item.payments||[]).reduce(function(s2,p2){return s2+(p2.amount||0);},0));
+      var left=Math.max(0,(item.riyal||0)-recNow);
+      var ans=window.prompt("কত রিয়াল পরে দিলো? বাকি আছে "+left+" রিয়াল", String(left));
+      if (ans===null) return;
+      var amt=parseNum(ans);
+      if (!(amt>0)){ toast("পরিমাণ ঠিক করে লিখুন"); return; }
+      if (!Array.isArray(item.payments)) item.payments=[];
+      item.payments.push({date:defaultDate(), amount:amt});
+      save(); render();
+      toast(amt>=left?"বাকি শেষ ✅":"পরে দেওয়া যোগ হয়েছে, বাকি থাকলো "+fmt(left-amt)+" রিয়াল");
+      return;
+    }
     if (act==="edit"){
       if (kind==="customers"){
         cEditId=id;
         $("cDate").value=item.date; $("cName").value=item.name||"";
-        $("cRiyal").value=item.riyal; $("cRate").value=fmtRate(item.rate);
+        $("cRiyal").value=item.riyal; $("cReceived").value=(item.received==null?item.riyal:item.received); $("cRate").value=fmtRate(item.rate);
         $("cTaka").value=item.taka; $("cActual").value=item.actual; $("cNote").value=item.note||"";
         $("cSubmit").textContent="ঠিক করে সেভ করুন"; $("cCancel").className="cancel-edit show";
         customerPreview();
