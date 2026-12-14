@@ -514,7 +514,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       else state = { months:{}, baki:[], lastRate:32.5 };
     }catch(e){ state = { months:{}, baki:[], lastRate:32.5 }; }
     try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
-    syncMonthUI(); resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetBakiForm(); render();
+    syncMonthUI(); resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetJomaForm(); render();
   };
   function monthData(key){
     if (!state.months[key]) state.months[key] = { customers:[], own:[], salary:[], expense:[], convRate: state.lastRate||32.5 };
@@ -1088,7 +1088,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     ? "Gmail লগইন করলে হিসাব তোমার Gmail-এ সেভ থাকবে, যেকোনো ফোনে একই Gmail দিয়ে লগইন করলেই পাবা। মাঝে মাঝে ব্যাকআপও ডাউনলোড করে রেখে দিও।"
     : "GitHub-এ বসানোর পর ওই লিংকের অ্যাপে হিসাব ফোনেই সেভ থাকবে। মাঝে মাঝে ব্যাকআপ ডাউনলোড করে রেখে দিও, যাতে ফোন বদলালেও হিসাব ফিরিয়ে আনা যায়।";
   syncMonthUI();
-  resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetBakiForm();
+  resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetJomaForm();
   render();
 })();
 </script>
