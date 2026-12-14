@@ -1059,7 +1059,7 @@ if ('serviceWorker' in navigator) {
   }
   function upload(json){
     if(!user) return Promise.resolve();
-    return db.collection('users').doc(user.uid).set({data:json,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    return db.collection('users').doc(user.uid).set({data:json,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   }
   window.__riyalSyncSave=function(json){
     if(!user) return;
