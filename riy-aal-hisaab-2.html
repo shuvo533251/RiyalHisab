@@ -136,7 +136,7 @@
   }
   section h2{margin:0 0 2px;font-size:1.22rem;display:flex;align-items:center;gap:9px}
   section h2 .dot{width:11px;height:11px;border-radius:50%;background:var(--gold);flex:0 0 auto}
-  section .hint{margin:0 0 14px;color:var(--muted);font-size:.92rem;line-height:1.55}
+  section .hint{display:none}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .grid .full{grid-column:1/-1}
   label.f{display:block;font-size:.88rem;font-weight:600;color:var(--muted)}
@@ -299,7 +299,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     <a href="#sec-customer">কাস্টমার</a>
     <a href="#sec-own">নিজের অ্যাকাউন্ট</a>
     <a href="#sec-salary">বেতন-খরচ</a>
-    <a href="#sec-baki">বাকি হিসাব</a>
+    <a href="#sec-baki">জমা হিসাব</a>
     <a href="#sec-backup">ব্যাকআপ</a>
   </nav>
 
@@ -385,23 +385,27 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     <div class="total-row"><span>বেতন থেকে বাকি</span><span id="sTotal">৳ 0</span></div>
   </section>
 
-  <!-- ============ BAKI ============ -->
+  <!-- ============ JOMA + OLD BAKI ============ -->
   <section id="sec-baki">
-    <h2><span class="dot"></span>বাকির হিসাব</h2>
-    <p class="hint">কে কত রিয়াল বাকি নিল, এখানে লিখে রাখো। এটা আলাদা হিসাব — লাভের সাথে যোগ হয় না। আদায় হয়ে গেলে টিক দিয়ে দিও। সব মাস মিলিয়ে থাকে।</p>
-    <form id="bakiForm">
-      <div class="grid">
-        <label class="f">নাম<input type="text" id="bName" placeholder="কার কাছে বাকি" autocomplete="off" /></label>
-        <label class="f">তারিখ<input type="date" id="bDate" /></label>
-        <label class="f">কত রিয়াল<input type="text" inputmode="decimal" id="bRiyal" placeholder="0" autocomplete="off" /></label>
-        <label class="f">নোট (ঐচ্ছিক)<input type="text" id="bNote" placeholder="কিছু লিখতে চাইলে" autocomplete="off" /></label>
-      </div>
-      <button class="submit" type="submit" id="bSubmit">বাকি যোগ করুন</button>
-      <button class="cancel-edit" type="button" id="bCancel">সম্পাদনা বাতিল</button>
-    </form>
-    <div class="list-title">সবার কাছে বাকি</div>
+    <h2><span class="dot"></span>জমা হিসাব</h2>
+    <p class="hint">কে তোমার কাছে কত রিয়াল জমা রাখলো, এখানে লিখে রাখো। ফেরত দিলে <b>ফেরত দিলাম</b> বাটনে চাপ দিয়ে পরিমাণ লিখলেই জমা থেকে বাদ যাবে। সব মাস মিলিয়ে থাকে।</p>
+    <div class="list-title">পুরনো বাকি (আদায় হলে টিক দিও)</div>
     <div id="bList" data-list></div>
-    <div class="total-row"><span>মোট বাকি পাবো</span><span id="bTotal">0 রিয়াল</span></div>
+    <div class="total-row"><span>মোট পুরনো বাকি পাবো</span><span id="bTotal">0 রিয়াল</span></div>
+    <div class="list-title" style="margin-top:22px">নতুন জমা লিখুন</div>
+    <form id="jomaForm">
+      <div class="grid">
+        <label class="f">নাম<input type="text" id="jName" placeholder="কে জমা রাখলো" autocomplete="off" /></label>
+        <label class="f">তারিখ<input type="date" id="jDate" /></label>
+        <label class="f">কত রিয়াল জমা<input type="text" inputmode="decimal" id="jRiyal" placeholder="0" autocomplete="off" /></label>
+        <label class="f">নোট (ঐচ্ছিক)<input type="text" id="jNote" placeholder="কিছু লিখতে চাইলে" autocomplete="off" /></label>
+      </div>
+      <button class="submit" type="submit" id="jSubmit">জমা যোগ করুন</button>
+      <button class="cancel-edit" type="button" id="jCancel">সম্পাদনা বাতিল</button>
+    </form>
+    <div class="list-title">কার কার জমা আছে</div>
+    <div id="jList" data-list></div>
+    <div class="total-row"><span>মোট জমা আছে</span><span id="jTotal">0 রিয়াল</span></div>
   </section>
 
   <!-- ============ BACKUP ============ -->
@@ -547,7 +551,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   }
   function syncMonthUI(){
     monthSel.value=curMonth; yearSel.value=curYear;
-    ["cDate","oDate","sDate","bDate"].forEach(function(id){ if(!$(id).value) $(id).value=defaultDate(); });
+    ["cDate","oDate","sDate","jDate"].forEach(function(id){ if(!$(id).value) $(id).value=defaultDate(); });
     var label = MONTHS_BN[curMonth]+" "+curYear;
     $("heroLbl").textContent = label+" — মোট লাভ";
     $("cListTitle").textContent = label+"-এর কাস্টমার";
@@ -556,7 +560,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   }
   function setMonth(y,m){
     curYear=y; curMonth=m;
-    ["cDate","oDate","sDate","bDate"].forEach(function(id){ $(id).value=defaultDate(); });
+    ["cDate","oDate","sDate","jDate"].forEach(function(id){ $(id).value=defaultDate(); });
     cancelAllEdits();
     syncMonthUI(); render();
   }
@@ -565,21 +569,25 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   $("prevMonth").addEventListener("click",function(){ var m=curMonth-1,y=curYear; if(m<0){m=11;y--;} setMonth(y,m); });
   $("nextMonth").addEventListener("click",function(){ var m=curMonth+1,y=curYear; if(m>11){m=0;y++;} setMonth(y,m); });
 
-  /* ---------------- two-way riyal/rate/taka ---------------- */
+  /* ---------------- three-way riyal/rate/taka ---------------- */
   function wireTwoWay(riyalEl, rateEl, takaEl, onChange){
-    function fromRate(){
-      var r=parseNum(riyalEl.value), rate=parseNum(rateEl.value);
-      if (r>0 && rate>0) takaEl.value = Math.round(r*rate);
+    var order=[];
+    function touch(name){
+      order=order.filter(function(x){return x!==name;});
+      order.push(name);
+      if (order.length>2) order.shift();
+    }
+    function calc(){
+      var r=parseNum(riyalEl.value), rate=parseNum(rateEl.value), t=parseNum(takaEl.value);
+      var has=function(n){return order.indexOf(n)>=0;};
+      if (has("riyal") && has("rate") && r>0 && rate>0) takaEl.value=Math.round(r*rate);
+      else if (has("riyal") && has("taka") && r>0 && t>0) rateEl.value=fmtRate(t/r);
+      else if (has("rate") && has("taka") && rate>0 && t>0) riyalEl.value=fmtRate(t/rate);
       onChange();
     }
-    function fromTaka(){
-      var r=parseNum(riyalEl.value), t=parseNum(takaEl.value);
-      if (r>0 && t>0) rateEl.value = fmtRate(t/r);
-      onChange();
-    }
-    riyalEl.addEventListener("input", fromRate);
-    rateEl.addEventListener("input", fromRate);
-    takaEl.addEventListener("input", fromTaka);
+    riyalEl.addEventListener("input",function(){ touch("riyal"); calc(); });
+    rateEl.addEventListener("input",function(){ touch("rate"); calc(); });
+    takaEl.addEventListener("input",function(){ touch("taka"); calc(); });
   }
 
   /* ---------------- customer ---------------- */
@@ -713,38 +721,39 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     if (v>0){ monthData(monthKey()).convRate=v; state.lastRate=v; save(); render(); }
   });
 
-  /* ---------------- baki ---------------- */
-  var bEditId=null;
-  $("bakiForm").addEventListener("submit",function(e){
+  /* ---------------- joma ---------------- */
+  var jEditId=null;
+  function jomaList(){ if(!Array.isArray(state.joma)) state.joma=[]; return state.joma; }
+  $("jomaForm").addEventListener("submit",function(e){
     e.preventDefault();
-    var r=parseNum($("bRiyal").value);
-    if (!(r>0)){ toast("কত রিয়াল বাকি, লিখুন"); return; }
-    var old = bEditId ? state.baki.filter(function(x){return x.id===bEditId;})[0] : null;
-    var entry={ id:bEditId||uid(), date:$("bDate").value||defaultDate(),
-      name:$("bName").value.trim(), riyal:r, note:$("bNote").value.trim(),
-      paid: old ? !!old.paid : false };
-    if (bEditId){ state.baki=state.baki.map(function(x){return x.id===bEditId?entry:x;}); }
-    else state.baki.unshift(entry);
-    save(); resetBakiForm(); render();
-    toast(bEditId?"হিসাব ঠিক করা হয়েছে":"বাকি যোগ হয়েছে");
-    bEditId=null; $("bSubmit").textContent="বাকি যোগ করুন"; $("bCancel").className="cancel-edit";
+    var r=parseNum($("jRiyal").value);
+    if (!(r>0)){ toast("কত রিয়াল জমা, লিখুন"); return; }
+    var old = jEditId ? jomaList().filter(function(x){return x.id===jEditId;})[0] : null;
+    var entry={ id:jEditId||uid(), date:$("jDate").value||defaultDate(),
+      name:$("jName").value.trim(), riyal:r, note:$("jNote").value.trim(),
+      returns: old ? (old.returns||[]) : [] };
+    if (jEditId){ state.joma=jomaList().map(function(x){return x.id===jEditId?entry:x;}); }
+    else jomaList().unshift(entry);
+    save(); resetJomaForm(); render();
+    toast(jEditId?"হিসাব ঠিক করা হয়েছে":"জমা যোগ হয়েছে");
+    jEditId=null; $("jSubmit").textContent="জমা যোগ করুন"; $("jCancel").className="cancel-edit";
   });
-  function resetBakiForm(){
-    ["bName","bRiyal","bNote"].forEach(function(id){$(id).value="";});
-    $("bDate").value=defaultDate();
+  function resetJomaForm(){
+    ["jName","jRiyal","jNote"].forEach(function(id){$(id).value="";});
+    $("jDate").value=defaultDate();
   }
-  $("bCancel").addEventListener("click",function(){
-    bEditId=null; resetBakiForm();
-    $("bSubmit").textContent="বাকি যোগ করুন"; $("bCancel").className="cancel-edit";
+  $("jCancel").addEventListener("click",function(){
+    jEditId=null; resetJomaForm();
+    $("jSubmit").textContent="জমা যোগ করুন"; $("jCancel").className="cancel-edit";
   });
 
   function cancelAllEdits(){
-    cEditId=oEditId=sEditId=bEditId=null; sEditKind=null;
+    cEditId=oEditId=sEditId=jEditId=null; sEditKind=null;
     $("cSubmit").textContent="কাস্টমারের হিসাব যোগ করুন";
     $("oSubmit").textContent="পাঠানোর হিসাব যোগ করুন";
     $("sSubmit").textContent="যোগ করুন";
-    $("bSubmit").textContent="বাকি যোগ করুন";
-    ["cCancel","oCancel","sCancel","bCancel"].forEach(function(id){$(id).className="cancel-edit";});
+    $("jSubmit").textContent="জমা যোগ করুন";
+    ["cCancel","oCancel","sCancel","jCancel"].forEach(function(id){$(id).className="cancel-edit";});
   }
 
   /* ---------------- render ---------------- */
@@ -850,6 +859,25 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     $("bList").innerHTML = bHtml || '<div class="empty">কারো কাছে বাকি নেই।</div>';
     $("bTotal").textContent=fmt(bTotal)+" রিয়াল";
 
+    /* joma (all months) */
+    var jTotal=0, jHtml="";
+    jomaList().forEach(function(x){
+      var returned=(x.returns||[]).reduce(function(s2,r2){return s2+(r2.amount||0);},0);
+      var leftJ=Math.max(0,(x.riyal||0)-returned);
+      jTotal+=leftJ;
+      jHtml+='<div class="entry'+(leftJ<=0?" paid":"")+'"><div class="main">'+
+        '<div class="name">'+esc(x.name||"নাম নেই")+'</div>'+
+        '<div class="meta">'+fmtDate(x.date)+' · জমা রেখেছিল '+fmt(x.riyal)+' রিয়াল'+
+        (returned>0?'<br>ফেরত দিছি '+fmt(returned)+' রিয়াল':'')+
+        '<br>'+(leftJ>0?'<span style="color:var(--bad);font-weight:700">জমা আছে '+fmt(leftJ)+' রিয়াল</span>':'<span style="color:var(--good);font-weight:700">জমা শেষ ✅</span>')+
+        (x.note?'<br>'+esc(x.note):'')+'</div></div>'+
+        '<div class="amt"><div class="a1">'+fmt(leftJ)+' রিয়াল</div></div>'+
+        (leftJ>0?'<button type="button" class="icon-btn" data-act="returnjoma" data-kind="joma" data-id="'+x.id+'" style="width:auto;padding:0 10px">ফেরত দিলাম</button>':'')+
+        entryButtons("joma",x.id)+'</div>';
+    });
+    $("jList").innerHTML = jHtml || '<div class="empty">কারো জমা নেই।</div>';
+    $("jTotal").textContent=fmt(jTotal)+" রিয়াল";
+
     /* summary */
     var totalProfit=Math.round(cProfit)+oProfit;
     $("heroProfit").textContent=fmtTaka(totalProfit);
@@ -870,13 +898,27 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     if (!btn || btn.tagName!=="BUTTON") return;
     var kind=btn.getAttribute("data-kind"), id=btn.getAttribute("data-id"), act=btn.getAttribute("data-act");
     var m=monthData(monthKey());
-    var list = kind==="baki" ? state.baki : m[kind];
+    var list = kind==="baki" ? state.baki : kind==="joma" ? jomaList() : m[kind];
     var item = list.filter(function(x){return x.id===id;})[0];
     if (!item) return;
     if (act==="del"){
       if (kind==="baki") state.baki=state.baki.filter(function(x){return x.id!==id;});
+      else if (kind==="joma") state.joma=jomaList().filter(function(x){return x.id!==id;});
       else m[kind]=m[kind].filter(function(x){return x.id!==id;});
       save(); render(); toast("মুছে ফেলা হয়েছে");
+      return;
+    }
+    if (act==="returnjoma"){
+      var returned=(item.returns||[]).reduce(function(s2,r2){return s2+(r2.amount||0);},0);
+      var leftJ=Math.max(0,(item.riyal||0)-returned);
+      var ansJ=window.prompt("কত রিয়াল ফেরত দিলা? জমা আছে "+leftJ+" রিয়াল", String(leftJ));
+      if (ansJ===null) return;
+      var amtJ=parseNum(ansJ);
+      if (!(amtJ>0)){ toast("পরিমাণ ঠিক করে লিখুন"); return; }
+      if (!Array.isArray(item.returns)) item.returns=[];
+      item.returns.push({date:defaultDate(), amount:amtJ});
+      save(); render();
+      toast(amtJ>=leftJ?"জমা শেষ ✅":"ফেরত দেওয়া বাদ গেছে, জমা থাকলো "+fmt(leftJ-amtJ)+" রিয়াল");
       return;
     }
     if (act==="paylater"){
@@ -917,10 +959,16 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
         $("sSubmit").textContent="ঠিক করে সেভ করুন"; $("sCancel").className="cancel-edit show";
         $("sec-salary").scrollIntoView({behavior:"smooth"});
       } else if (kind==="baki"){
-        bEditId=id;
-        $("bName").value=item.name||""; $("bDate").value=item.date;
-        $("bRiyal").value=item.riyal; $("bNote").value=item.note||"";
-        $("bSubmit").textContent="ঠিক করে সেভ করুন"; $("bCancel").className="cancel-edit show";
+        var ansB=window.prompt("পুরনো বাকি কত রিয়াল হবে?", String(item.riyal));
+        if (ansB===null) return;
+        var amtB=parseNum(ansB);
+        if (!(amtB>0)){ toast("পরিমাণ ঠিক করে লিখুন"); return; }
+        item.riyal=amtB; save(); render(); toast("হিসাব ঠিক করা হয়েছে");
+      } else if (kind==="joma"){
+        jEditId=id;
+        $("jName").value=item.name||""; $("jDate").value=item.date;
+        $("jRiyal").value=item.riyal; $("jNote").value=item.note||"";
+        $("jSubmit").textContent="ঠিক করে সেভ করুন"; $("jCancel").className="cancel-edit show";
         $("sec-baki").scrollIntoView({behavior:"smooth"});
       }
     }
