@@ -228,6 +228,12 @@
 section[id^="sec-"]{display:none}
 section[id^="sec-"].page-active{display:block}
 nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radius:999px}
+
+  .authbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:14px 0 0;box-shadow:var(--shadow)}
+  .authbar .who{flex:1;min-width:0;font-size:.92rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .authbar .who b{color:var(--ink)}
+  .authbtn{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:0 16px;font-weight:700;min-height:44px}
+  .authbtn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
 </style>
 </head>
 <body>
@@ -243,6 +249,11 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       <button class="nav" id="nextMonth" aria-label="পরের মাস">›</button>
     </div>
   </header>
+
+  <div class="authbar" id="authBar">
+    <div class="who" id="authWho">Gmail লগইন করলে হিসাব তোমার Gmail-এ সেভ থাকবে</div>
+    <button class="authbtn" id="authBtn" type="button">Gmail লগইন</button>
+  </div>
 
   <div id="downloadBanner" class="banner-box">
     <h2>GitHub-এ বসানোর ফাইল (মোট ৪টা)</h2>
@@ -487,7 +498,18 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   function save(){
     if (!STANDALONE) return;
     try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+    if (window.__riyalSyncSave) window.__riyalSyncSave(JSON.stringify(state));
   }
+  window.__riyalGetState = function(){ return JSON.stringify(state); };
+  window.__riyalApplyState = function(json){
+    try{
+      var p = JSON.parse(json);
+      if (p && p.months) state = p;
+      else state = { months:{}, baki:[], lastRate:32.5 };
+    }catch(e){ state = { months:{}, baki:[], lastRate:32.5 }; }
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+    syncMonthUI(); resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetBakiForm(); render();
+  };
   function monthData(key){
     if (!state.months[key]) state.months[key] = { customers:[], own:[], salary:[], expense:[], convRate: state.lastRate||32.5 };
     var m = state.months[key];
@@ -983,7 +1005,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
   /* ---------------- init ---------------- */
   load();
   $("storageNote").textContent = STANDALONE
-    ? "হিসাব এই ফোনেই সেভ থাকে। সবসময় এই একই লিংক/অ্যাপ থেকে খুলো, আর মাঝে মাঝে ব্যাকআপ ডাউনলোড করে রেখে দিও।"
+    ? "Gmail লগইন করলে হিসাব তোমার Gmail-এ সেভ থাকবে, যেকোনো ফোনে একই Gmail দিয়ে লগইন করলেই পাবা। মাঝে মাঝে ব্যাকআপও ডাউনলোড করে রেখে দিও।"
     : "GitHub-এ বসানোর পর ওই লিংকের অ্যাপে হিসাব ফোনেই সেভ থাকবে। মাঝে মাঝে ব্যাকআপ ডাউনলোড করে রেখে দিও, যাতে ফোন বদলালেও হিসাব ফিরিয়ে আনা যায়।";
   syncMonthUI();
   resetCustomerForm(); resetOwnForm(); resetSalaryForm(); resetBakiForm();
@@ -1018,6 +1040,69 @@ if ('serviceWorker' in navigator) {
     });
   });
   show((location.hash||'').slice(1));
+})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  var cfg={apiKey:"AIzaSyAPQotaVT-3YKZJ_VUDKg193CySlQhe-0I",authDomain:"riyal-hisab-f8b8f.firebaseapp.com",projectId:"riyal-hisab-f8b8f",storageBucket:"riyal-hisab-f8b8f.firebasestorage.app",messagingSenderId:"912693512332",appId:"1:912693512332:web:e130ab14bf09ed3022d3a9"};
+  var who=document.getElementById('authWho'), btn=document.getElementById('authBtn');
+  if(!window.firebase){ who.textContent='ইন্টারনেট ছাড়া লগইন হবে না, হিসাব ফোনে সেভ আছে'; return; }
+  firebase.initializeApp(cfg);
+  var auth=firebase.auth(), db=firebase.firestore(), user=null, timer=null, busy=false;
+  function setUI(){
+    if(user){ who.innerHTML='লগইন: <b></b>'; who.querySelector('b').textContent=user.email||''; btn.textContent='লগআউট'; btn.className='authbtn ghost'; }
+    else { who.textContent='Gmail লগইন করলে হিসাব তোমার Gmail-এ সেভ থাকবে'; btn.textContent='Gmail লগইন'; btn.className='authbtn'; }
+  }
+  function upload(json){
+    if(!user) return Promise.resolve();
+    return db.collection('users').doc(user.uid).set({data:json,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }
+  window.__riyalSyncSave=function(json){
+    if(!user) return;
+    clearTimeout(timer);
+    timer=setTimeout(function(){ upload(json).catch(function(){}); },800);
+  };
+  btn.addEventListener('click',function(){
+    if(user){
+      auth.signOut().then(function(){
+        try{localStorage.removeItem('riyal-hisab-owner');}catch(e){}
+        if(window.__riyalApplyState) window.__riyalApplyState('{"months":{},"baki":[],"lastRate":32.5}');
+      });
+      return;
+    }
+    var provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    auth.signInWithPopup(provider).catch(function(e){
+      if(e && (e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'||e.code==='auth/cancelled-popup-request')){
+        auth.signInWithRedirect(provider);
+      } else if(e && e.code!=='auth/popup-closed-by-user'){
+        who.textContent='লগইন হয়নি, আবার চেষ্টা করো';
+      }
+    });
+  });
+  auth.getRedirectResult().catch(function(){});
+  auth.onAuthStateChanged(function(u){
+    user=u; setUI();
+    if(!u || busy) return;
+    busy=true;
+    var owner=null; try{owner=localStorage.getItem('riyal-hisab-owner');}catch(e){}
+    db.collection('users').doc(u.uid).get().then(function(doc){
+      if(doc.exists && doc.data() && doc.data().data){
+        if(window.__riyalApplyState) window.__riyalApplyState(doc.data().data);
+      } else if(!owner || owner===u.uid){
+        if(window.__riyalGetState) return upload(window.__riyalGetState());
+      } else {
+        if(window.__riyalApplyState) window.__riyalApplyState('{"months":{},"baki":[],"lastRate":32.5}');
+      }
+    }).then(function(){
+      try{localStorage.setItem('riyal-hisab-owner',u.uid);}catch(e){}
+      busy=false;
+    }).catch(function(){ busy=false; who.textContent='হিসাব আনতে সমস্যা, ইন্টারনেট দেখে আবার খুলো'; });
+  });
 })();
 </script>
 </body>
