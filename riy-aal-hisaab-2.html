@@ -224,6 +224,10 @@
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto} #toast{transition:none}
   }
+
+section[id^="sec-"]{display:none}
+section[id^="sec-"].page-active{display:block}
+nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radius:999px}
 </style>
 </head>
 <body>
@@ -992,6 +996,29 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('riyal2-sw.js').catch(function () {});
   });
 }
+</script>
+<script>
+(function(){
+  var ids=['sec-customer','sec-own','sec-salary','sec-baki','sec-backup'];
+  function show(id){
+    if(ids.indexOf(id)<0) id='sec-customer';
+    ids.forEach(function(x){
+      var s=document.getElementById(x);
+      if(s) s.classList.toggle('page-active',x===id);
+    });
+    document.querySelectorAll('nav.tabs a').forEach(function(a){
+      a.classList.toggle('page-on',a.getAttribute('href')==='#'+id);
+    });
+  }
+  document.querySelectorAll('nav.tabs a').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      show(a.getAttribute('href').slice(1));
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+  show((location.hash||'').slice(1));
+})();
 </script>
 </body>
 </html>

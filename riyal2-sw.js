@@ -1,4 +1,4 @@
-const CACHE = 'riyal-hisab-v1';
+const CACHE = 'riyal-hisab-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (e) => {
