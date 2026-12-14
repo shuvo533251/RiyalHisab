@@ -322,6 +322,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
       <button class="cancel-edit" type="button" id="cCancel">সম্পাদনা বাতিল</button>
     </form>
     <div class="list-title" id="cListTitle">এই মাসের কাস্টমার</div>
+    <div class="total-row" id="cSummary" style="flex-wrap:wrap;gap:6px"></div>
     <div id="cList" data-list></div>
     <div class="total-row"><span>কাস্টমার থেকে লাভ</span><span id="cTotal">৳ 0</span></div>
   </section>
@@ -751,8 +752,9 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
     if (document.activeElement!==$("convRate")) $("convRate").value=fmtRate(conv);
 
     /* customers */
-    var cProfit=0, cHtml="";
+    var cProfit=0, cHtml="", cRiyalTotal=0, cTakaTotal=0;
     m.customers.forEach(function(x){
+      cRiyalTotal+=x.riyal||0; cTakaTotal+=x.taka||0;
       var diff=x.taka-x.actual; cProfit+=diff;
       var diffTxt = diff>0 ? '<span style="color:var(--good);font-weight:700">+'+fmtTaka(diff)+' লাভ</span>'
         : diff<0 ? '<span style="color:var(--bad);font-weight:700">'+fmtTaka(diff)+' ক্ষতি</span>'
@@ -766,6 +768,7 @@ nav.tabs a.page-on{background:#d4af37;color:#043d2c;font-weight:700;border-radiu
         entryButtons("customers",x.id)+'</div>';
     });
     $("cList").innerHTML = cHtml || '<div class="empty">এই মাসে এখনো কোনো কাস্টমারের হিসাব নেই। উপরে লিখে যোগ করো।</div>';
+    $("cSummary").innerHTML='<span>মোট কাস্টমার: <b>'+m.customers.length+' জন</b></span><span>মোট রিয়াল নিছি: <b>'+fmt(cRiyalTotal)+' রিয়াল</b></span><span>মোট টাকা পাঠাইছি: <b>'+fmtTaka(Math.round(cTakaTotal))+'</b></span>';
     $("cTotal").textContent=fmtTaka(Math.round(cProfit));
     $("cTotal").style.color = cProfit<0 ? "var(--bad)" : "var(--good)";
 
